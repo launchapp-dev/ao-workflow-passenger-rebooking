@@ -1,0 +1,50 @@
+{
+  "policy_version": "2.1",
+  "effective_date": "2026-01-01",
+  "airline": "AO Airways",
+
+  "auto_rebook_thresholds": {
+    "max_group_size_for_auto": 2,
+    "min_option_score_for_auto": 70,
+    "allow_auto_downgrade": false,
+    "allow_auto_upgrade": true,
+    "max_delay_hours_for_same_day_auto": 8
+  },
+
+  "rebooking_priority_rules": {
+    "process_special_needs_first": true,
+    "process_by_score_descending": true,
+    "group_integrity_required": true,
+    "um_requires_agent_confirmation": true
+  },
+
+  "inventory_search": {
+    "same_day_preference": true,
+    "interline_partner_fallback": true,
+    "max_connection_adds": 1,
+    "next_day_option_always_included": true,
+    "alternate_airport_radius_km": 100
+  },
+
+  "compensation_policy": {
+    "apply_goodwill_always": true,
+    "upgrade_diamond_platinum_if_available": true,
+    "meal_voucher_wait_threshold_hours": 3,
+    "hotel_trigger_overnight_cutoff_time": "23:00",
+    "miles_expiry_days_from_credit": 365
+  },
+
+  "notification_sla": {
+    "first_notification_minutes_from_cancellation": 30,
+    "rebooking_confirmation_minutes_from_decision": 5,
+    "compensation_offer_hours_from_disruption": 2
+  },
+
+  "escalation_triggers": [
+    "unaccompanied_minor_no_option",
+    "medical_requirement_unmet",
+    "refund_dispute",
+    "group_cannot_be_accommodated",
+    "passenger_denied_boarding_complaint"
+  ]
+}

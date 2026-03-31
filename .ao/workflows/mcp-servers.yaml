@@ -1,0 +1,15 @@
+mcp_servers:
+  filesystem:
+    command: npx
+    args:
+      - "-y"
+      - "@modelcontextprotocol/server-filesystem"
+      - "."
+    description: "Read/write all data files — manifests, rebooking records, notifications, reports"
+
+  sequential-thinking:
+    command: npx
+    args:
+      - "-y"
+      - "@modelcontextprotocol/server-sequential-thinking"
+    description: "Structured reasoning for priority scoring logic, compensation rule application, and complex case triage"

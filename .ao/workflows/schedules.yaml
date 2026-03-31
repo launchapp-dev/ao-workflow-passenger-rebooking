@@ -1,0 +1,12 @@
+schedules:
+  - id: disruption-monitor
+    cron: "*/15 * * * *"
+    workflow_ref: rebook-passengers
+    enabled: true
+    description: "Every 15 minutes — poll flight status feed for new IRROPS events and trigger rebooking pipeline if disruption detected"
+
+  - id: daily-disruption-summary
+    cron: "0 6 * * *"
+    workflow_ref: rebook-passengers
+    enabled: true
+    description: "Daily at 06:00 UTC — produce summary report of previous day's disruptions, recovery metrics, and compensation liability"

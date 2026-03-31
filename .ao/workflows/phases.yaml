@@ -1,0 +1,289 @@
+phases:
+  detect-disruption:
+    mode: agent
+    agent: disruption-detector
+    directive: |
+      Read data/flight-status.json and determine if a genuine IRROPS disruption event has occurred.
+
+      Analyze:
+      - Which flights are cancelled, significantly delayed (>2hr), or diverted
+      - What caused the disruption (mechanical, weather, crew, ATC)
+      - How many total passengers are affected across all disrupted and downstream flights
+      - What the estimated recovery timeline is
+
+      Write your assessment to data/disruption-assessment.json with fields:
+        disruption_id, timestamp, disruption_type, affected_flights (array), affected_passenger_count,
+        disruption_cause, estimated_recovery_time, downstream_impacts (array), severity (low/medium/high/critical)
+
+      Then output your verdict:
+      - "advance" → confirmed disruption, rebooking pipeline should proceed
+      - "fail" → false alarm or minor issue not requiring rebooking action
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - disruption_type
+        - affected_flights
+        - affected_passenger_count
+        - disruption_cause
+        - estimated_recovery_time
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  assess-passengers:
+    mode: agent
+    agent: passenger-assessor
+    directive: |
+      Read data/disruption-assessment.json (output from detect-disruption phase) to understand which flights are affected.
+      Read data/passenger-manifest.json for the raw passenger list.
+      Read data/loyalty-tiers.json for tier definitions and priority weights.
+      Read data/mct-reference.json for minimum connecting time data.
+
+      For each passenger, enrich their profile with:
+      - loyalty_priority_weight (from tiers)
+      - upgrade_eligible (boolean)
+      - lounge_access_eligible (boolean)
+      - rebooking_window_hours (from tier)
+      - connection_risk (none/low/medium/high — based on connection times and MCT)
+      - special_needs_flags (list of special handling requirements)
+      - ota_booking (boolean — different rebooking procedures)
+      - contact_valid (boolean — flag missing contacts)
+
+      Write the complete enriched list to data/enriched-passengers.json.
+      This file feeds the priority-scorer command phase next.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  run-priority-scorer:
+    mode: command
+    directive: |
+      Execute the priority scoring script to rank passengers.
+    command:
+      program: python3
+      args: ["scripts/priority-scorer.py"]
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  search-inventory:
+    mode: agent
+    agent: inventory-searcher
+    directive: |
+      Read data/priority-ranked.json to get passengers in priority order.
+      Read data/flight-inventory.json for available flights.
+      Read data/mct-reference.json for minimum connecting time requirements.
+
+      For each passenger, find the best available rebooking options:
+      1. Prioritize same cabin class on earliest available flight
+      2. Check seat availability (groups need enough seats together)
+      3. Validate connections meet MCT requirements
+      4. Consider alternate routings for passengers with non-standard destinations
+      5. Include interline/codeshare options when own-metal inventory is insufficient
+
+      Score each option and rank them — write top 3 options per passenger to data/rebooking-options.json.
+      Passengers with no viable options must be explicitly flagged as "no_options_available": true.
+
+      Output verdict:
+      - "advance" → options found for ≥80% of passengers
+      - "rework" → passenger manifest data has gaps requiring re-enrichment
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - options_found_count
+        - passengers_with_options
+        - passengers_without_options
+        - best_recovery_time
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    retry_policy:
+      max_attempts: 2
+      on_failure: rework
+
+  decide-rebooking:
+    mode: agent
+    agent: auto-rebooker
+    directive: |
+      Process all passengers from data/priority-ranked.json using rebooking options from data/rebooking-options.json.
+
+      For each passenger, determine if they qualify for automatic rebooking:
+      - Single traveler or pair (not group of 3+)
+      - Clear best option available (score ≥70 points)
+      - Same cabin or upgrade (NOT downgrade)
+      - No special needs flags (no UM, no wheelchair, no pet)
+      - Valid contact information present
+
+      Auto-rebook qualifying passengers and write records to data/auto-rebooked.json.
+      Flag non-qualifying passengers with reason codes in data/rebooking-options.json (add "complex_flag" field).
+
+      Output verdict:
+      - "advance" → auto-rebooked ≥50% of passengers; remainder go to complex-case-handler
+      - "rework" → fewer than 20% have viable options; need broader inventory search
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - auto_rebooked_count
+        - complex_cases_count
+        - no_option_count
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  handle-complex-cases:
+    mode: agent
+    agent: complex-case-handler
+    directive: |
+      Handle all passengers flagged as complex cases in data/rebooking-options.json.
+
+      Process in this priority order:
+      1. Unaccompanied minors (UM) — highest urgency, flag for agent confirmation
+      2. Wheelchair/mobility assistance passengers
+      3. Groups that must travel together
+      4. Passengers needing downgrade with fare refund
+      5. Multi-leg itinerary rebuilds
+      6. No-option passengers (offer next-day or refund)
+
+      Read data/rebooking-options.json (complex_flag cases) and data/priority-ranked.json.
+      Write resolved cases to data/complex-resolved.json.
+      Write unresolvable cases requiring human agents to data/escalated-cases.json with full context.
+
+      Output verdict:
+      - "advance" → all complex cases have documented resolution plans
+      - "rework" → need more inventory options to resolve remaining cases (max 2 attempts)
+      - "fail" → ≥3 cases require immediate human agent intervention
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - resolved_count
+        - escalated_count
+        - escalation_reasons
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    retry_policy:
+      max_attempts: 2
+
+  calculate-compensation:
+    mode: agent
+    agent: compensation-calculator
+    directive: |
+      Calculate compensation entitlements for all affected passengers.
+
+      Read:
+      - data/compensation-rules.json — EU 261, DOT rules, airline goodwill amounts
+      - data/auto-rebooked.json — automatically rebooked passengers
+      - data/complex-resolved.json — complex cases with resolution details
+      - data/loyalty-tiers.json — miles bonus amounts by tier
+
+      For each passenger determine:
+      1. Applicable regulations (EU 261 if departing EU; DOT if involuntarily denied boarding)
+      2. Goodwill entitlements (cancellation voucher, delay voucher, meals, hotel, miles bonus)
+      3. Fare difference refund if any downgrade occurred
+      4. Refund eligibility if passenger declined rebooking
+
+      Write complete compensation offers to data/compensation-offers.json.
+      Include total_liability_usd for the full affected passenger set.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  count-stats:
+    mode: command
+    directive: |
+      Aggregate all rebooking statistics and compensation totals.
+      Input: data/auto-rebooked.json, data/complex-resolved.json, data/escalated-cases.json, data/compensation-offers.json
+      Output: data/rebooking-stats.json
+    command:
+      program: python3
+      args: ["scripts/stats-aggregator.py"]
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  draft-notifications:
+    mode: agent
+    agent: notification-drafter
+    directive: |
+      Generate personalized passenger notifications for all affected passengers.
+
+      Read:
+      - data/auto-rebooked.json — for confirmed rebooking details
+      - data/complex-resolved.json — for complex case resolutions
+      - data/compensation-offers.json — for compensation entitlements
+      - data/escalated-cases.json — for passengers awaiting agent review
+
+      For each passenger, create a notification file at notifications/<PNR>-notification.md.
+
+      Include in each notification:
+      - Clear subject line with new flight info (if rebooked) or action required
+      - Empathetic acknowledgment of the disruption
+      - New flight details (if rebooked) OR next steps (if pending agent / refund)
+      - Compensation offer details and how to claim
+      - Special instructions for UM, wheelchair, groups
+      - Contact information for questions
+
+      Ensure Diamond/Platinum tier passengers get premium communications with direct line numbers.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  generate-report:
+    mode: agent
+    agent: disruption-reporter
+    directive: |
+      Produce the operational disruption recovery dashboard and executive summary.
+
+      Read all output files:
+      - data/rebooking-stats.json
+      - data/disruption-assessment.json
+      - data/compensation-offers.json
+      - data/auto-rebooked.json, data/complex-resolved.json, data/escalated-cases.json
+
+      Create:
+      1. reports/disruption-dashboard.md — Real-time recovery status with metrics, tables, and status indicators
+      2. reports/disruption-summary.md — Executive summary with situation, key metrics, and lessons learned
+
+      Include overall status indicator (🟢 🟡 🔴) based on recovery completion percentage.
+      Calculate estimated total cost (compensation + goodwill + operational overhead).
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  no-disruption:
+    mode: command
+    directive: |
+      Log the false alarm — no disruption detected, no action needed.
+    command:
+      program: bash
+      args:
+        - "-c"
+        - |
+          mkdir -p data
+          echo "{\"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"result\": \"no_disruption\", \"message\": \"Flight status check completed — no IRROPS event detected requiring passenger action\", \"checked_at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" >> data/false-alarm-log.json
+          echo "No disruption detected. Logged false alarm."
+      cwd_mode: project_root
+      timeout_secs: 10
+
+  escalate-to-agents:
+    mode: command
+    directive: |
+      Output the unresolved cases to the agent review queue for human handling.
+    command:
+      program: bash
+      args:
+        - "-c"
+        - |
+          mkdir -p data
+          if [ -f data/escalated-cases.json ]; then
+            COUNT=$(python3 -c "import json; data=json.load(open('data/escalated-cases.json')); print(len(data.get('cases', [])))" 2>/dev/null || echo "unknown")
+            echo "{\"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"queue_name\": \"irrops-agent-review\", \"cases_escalated\": $COUNT, \"source_file\": \"data/escalated-cases.json\", \"priority\": \"urgent\", \"assigned_team\": \"passenger-services\"}" > data/agent-review-queue.json
+            echo "Escalated $COUNT cases to agent review queue."
+          else
+            echo "{\"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"queue_name\": \"irrops-agent-review\", \"cases_escalated\": 0, \"message\": \"No escalated cases file found\"}" > data/agent-review-queue.json
+            echo "No escalated cases to process."
+          fi
+      cwd_mode: project_root
+      timeout_secs: 15

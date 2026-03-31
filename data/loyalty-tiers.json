@@ -1,0 +1,30 @@
+{
+  "tiers": [
+    {"tier": "diamond", "priority_weight": 100, "upgrade_eligible": true, "lounge_access": true, "rebooking_window_hours": 72},
+    {"tier": "platinum", "priority_weight": 80, "upgrade_eligible": true, "lounge_access": true, "rebooking_window_hours": 48},
+    {"tier": "gold", "priority_weight": 60, "upgrade_eligible": true, "lounge_access": false, "rebooking_window_hours": 48},
+    {"tier": "silver", "priority_weight": 40, "upgrade_eligible": false, "lounge_access": false, "rebooking_window_hours": 24},
+    {"tier": "none", "priority_weight": 10, "upgrade_eligible": false, "lounge_access": false, "rebooking_window_hours": 24}
+  ],
+  "fare_class_weights": {
+    "F": 50, "J": 45, "C": 40, "D": 35, "W": 30, "Y": 25, "B": 20, "M": 15, "H": 12, "Q": 10, "V": 8, "S": 5
+  },
+  "special_needs_weights": {
+    "unaccompanied_minor": 40,
+    "wheelchair_gate": 20,
+    "wheelchair_full": 25,
+    "service_animal": 15,
+    "group_of_4": 10,
+    "group_of_6": 15,
+    "child_under_5": 25,
+    "connecting_flight": 30,
+    "same_day_event": 35
+  },
+  "miles_bonus_on_cancellation": {
+    "diamond": 10000,
+    "platinum": 7500,
+    "gold": 5000,
+    "silver": 2500,
+    "none": 1000
+  }
+}

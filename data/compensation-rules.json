@@ -1,0 +1,41 @@
+{
+  "eu261": {
+    "applies_when": "flight departs from EU airport OR operated by EU carrier to EU destination",
+    "applicable_here": false,
+    "note": "JFK-LAX is domestic US — EU 261 does not apply",
+    "rates": {
+      "short_haul_under_1500km": 250,
+      "medium_haul_1500_3500km": 400,
+      "long_haul_over_3500km": 600
+    },
+    "currency": "EUR"
+  },
+  "dot_rules": {
+    "applies_when": "US domestic or flights to/from US",
+    "applicable_here": true,
+    "involuntary_denied_boarding": {
+      "arrival_1_2hr_late": "200% of one-way fare, max $775",
+      "arrival_over_2hr_late": "400% of one-way fare, max $1,550"
+    },
+    "cancellation": {
+      "note": "No mandatory cash compensation for cancellation under DOT rules, but airline must offer rebooking or refund",
+      "refund_required_if": "passenger declines rebooking"
+    }
+  },
+  "airline_goodwill": {
+    "cancellation_voucher_usd": 200,
+    "delay_over_3hr_voucher_usd": 100,
+    "meal_voucher_usd": 25,
+    "hotel_per_night_usd": 175,
+    "ground_transport_usd": 50,
+    "miles_bonus": {
+      "diamond": 10000,
+      "platinum": 7500,
+      "gold": 5000,
+      "silver": 2500,
+      "none": 1000
+    },
+    "lounge_access_hours": 4,
+    "upgrade_on_rebook": "loyalty_gold_and_above_if_available"
+  }
+}

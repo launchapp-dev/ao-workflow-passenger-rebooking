@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-03-31T14:30:00Z",
+  "events": [
+    {
+      "flight_number": "AO892",
+      "origin": "KJFK",
+      "destination": "KLAX",
+      "scheduled_departure": "2026-03-31T16:00:00Z",
+      "status": "cancelled",
+      "reason": "mechanical",
+      "reason_detail": "Engine 2 oil pressure anomaly discovered during preflight — aircraft AOG pending inspection",
+      "aircraft_reg": "N321AO",
+      "aircraft_type": "A321neo",
+      "passengers_booked": 189,
+      "cancelled_at": "2026-03-31T14:15:00Z"
+    },
+    {
+      "flight_number": "AO893",
+      "origin": "KLAX",
+      "destination": "KJFK",
+      "scheduled_departure": "2026-03-31T23:30:00Z",
+      "status": "cancelled",
+      "reason": "mechanical",
+      "reason_detail": "Return leg cancelled due to AO892 cancellation — no aircraft available",
+      "aircraft_reg": "N321AO",
+      "aircraft_type": "A321neo",
+      "passengers_booked": 195,
+      "cancelled_at": "2026-03-31T14:15:00Z"
+    }
+  ],
+  "downstream_impacts": [
+    {
+      "flight_number": "AO445",
+      "note": "12 passengers connecting from AO892 to AO445 (JFK→SFO, departs 21:00)"
+    },
+    {
+      "flight_number": "AO118",
+      "note": "8 passengers connecting from AO892 to AO118 (JFK→ORD via LAX, misconnect)"
+    }
+  ]
+}

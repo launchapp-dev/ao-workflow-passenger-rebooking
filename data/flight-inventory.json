@@ -1,0 +1,61 @@
+{
+  "search_date": "2026-03-31",
+  "route": "JFK-LAX",
+  "available_flights": [
+    {
+      "flight_number": "AO896",
+      "departure": "2026-03-31T18:30:00Z",
+      "arrival": "2026-03-31T21:45:00Z",
+      "aircraft": "B737-MAX9",
+      "availability": {"first": 0, "business": 2, "premium_economy": 4, "economy": 18},
+      "status": "on_time",
+      "codeshare": null
+    },
+    {
+      "flight_number": "AO898",
+      "departure": "2026-03-31T21:00:00Z",
+      "arrival": "2026-04-01T00:15:00Z",
+      "aircraft": "A321neo",
+      "availability": {"first": 0, "business": 0, "premium_economy": 2, "economy": 45},
+      "status": "on_time",
+      "codeshare": null
+    },
+    {
+      "flight_number": "XX2201",
+      "carrier": "PartnerAir",
+      "departure": "2026-03-31T17:00:00Z",
+      "arrival": "2026-03-31T20:15:00Z",
+      "aircraft": "A330-300",
+      "availability": {"first": 0, "business": 5, "premium_economy": 0, "economy": 12},
+      "status": "on_time",
+      "codeshare": "interline_partner"
+    },
+    {
+      "flight_number": "AO900",
+      "departure": "2026-04-01T07:00:00Z",
+      "arrival": "2026-04-01T10:15:00Z",
+      "aircraft": "B737-MAX9",
+      "availability": {"first": 0, "business": 4, "premium_economy": 6, "economy": 85},
+      "status": "scheduled",
+      "codeshare": null
+    }
+  ],
+  "alternate_routings": [
+    {
+      "routing": "JFK-SFO direct",
+      "flight_number": "AO320",
+      "departure": "2026-03-31T19:00:00Z",
+      "arrival": "2026-03-31T22:30:00Z",
+      "availability": {"economy": 22},
+      "note": "For passengers with SFO final destination — avoids LAX connection"
+    },
+    {
+      "routing": "JFK-ORD direct",
+      "flight_number": "AO550",
+      "departure": "2026-03-31T18:00:00Z",
+      "arrival": "2026-03-31T20:00:00Z",
+      "availability": {"economy": 35},
+      "note": "For passengers with ORD final destination — avoids LAX connection"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Minimum Connecting Times by airport — time needed to deplane, transit, and board the next flight",
+  "airports": {
+    "KLAX": {"domestic_domestic": 75, "domestic_international": 120, "international_domestic": 120},
+    "KJFK": {"domestic_domestic": 60, "domestic_international": 90, "international_domestic": 90},
+    "KSFO": {"domestic_domestic": 60, "domestic_international": 90, "international_domestic": 90},
+    "KORD": {"domestic_domestic": 75, "domestic_international": 120, "international_domestic": 120},
+    "KDFW": {"domestic_domestic": 60, "domestic_international": 90, "international_domestic": 90},
+    "KDEN": {"domestic_domestic": 45, "domestic_international": 90, "international_domestic": 90}
+  },
+  "unit": "minutes",
+  "special_cases": {
+    "unaccompanied_minor": "Add 30 minutes to standard MCT — UM escort procedures take additional time",
+    "wheelchair": "Add 20 minutes to standard MCT — wheelchair assistance coordination required",
+    "checked_bags_on_interline": "Add 45 minutes — interline baggage transfer requires manual retagging"
+  }
+}
